@@ -135,8 +135,8 @@ generate QR codes. It requires no Azure subscription credentials on the runner.
 4. The deploy job downloads the same artifact into `site/`. The
    [Azure deployment action](https://learn.microsoft.com/en-us/azure/static-web-apps/build-configuration)
    gets the token only in the upload step. `skip_app_build` prevents a second
-   build. `skip_api_build` reflects the absence of an Azure Functions backend.
-   The default branch is designated as production.
+   build. No API location is configured. The build job limits releases to the
+   repository's default branch.
 5. The runner retries HTTPS requests and compares the root HTML, Blazor loader,
    game assembly, intro assets and postcard bytes against the artifact. A failed check after
    upload can mean the public content has already changed. Inspect the failing
