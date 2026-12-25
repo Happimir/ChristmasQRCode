@@ -31,6 +31,9 @@ jobs:
         working-directory: artifacts/site/wwwroot
         run: |
           test -s index.html
+          test -s intro.js
+          test -s css/intro.css
+          echo "9ea59fc4a8be8dc2c1297ec62ee8f73c196aa39020f0ddc935095a7a001e1698  intro.wav" | sha256sum --check
           test -s images/stars-hollow.webp
           test -s _framework/blazor.webassembly.*.js
           test -s _framework/GiftGame.*.wasm
@@ -68,7 +71,7 @@ jobs:
         env:
           ROOT_URL: https://green-hill-06d062f0f.5.azurestaticapps.net/
         run: |
-          for file in index.html _framework/blazor.webassembly.*.js _framework/GiftGame.*.wasm images/stars-hollow.webp; do
+          for file in index.html intro.js css/intro.css intro.wav _framework/blazor.webassembly.*.js _framework/GiftGame.*.wasm images/stars-hollow.webp; do
             url="$ROOT_URL$file"
             if [[ "$file" == index.html ]]; then url="$ROOT_URL"; fi
             for attempt in {1..12}; do

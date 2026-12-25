@@ -1,5 +1,10 @@
 @inject IProgressStore ProgressStore
 
+@if (_playthrough.IsReady && _playthrough.SolvedCount == 0)
+{
+    <ChristmasIntro />
+}
+
 <main class="delivery-card">
     <header class="card-header">
         <p class="postmark">Stars Hollow · Christmas Delivery</p>

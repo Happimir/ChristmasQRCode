@@ -124,7 +124,9 @@ generate QR codes. It requires no Azure subscription credentials on the runner.
    pull requests do not trigger it. Other branches skip the build.
 2. The build job restores, builds, tests and publishes on a clean Ubuntu runner
    with .NET 10. It checks the entry page, Blazor loader, game assembly and
-   postcard. The `gift-wwwroot` artifact contains only public files and is
+   postcard, plus the intro script, stylesheet and narration. The WAV must match
+   the reviewed SHA-256 in the workflow. Update that checksum after listening to
+   and testing any replacement. The `gift-wwwroot` artifact contains only public files and is
    retained for seven days. GitHub builds the selected commit from source,
    so this is a new candidate even if you previously published locally.
 3. If reviewer protection is configured, download and rehearse that artifact
@@ -136,7 +138,7 @@ generate QR codes. It requires no Azure subscription credentials on the runner.
    build. `skip_api_build` reflects the absence of an Azure Functions backend.
    The default branch is designated as production.
 5. The runner retries HTTPS requests and compares the root HTML, Blazor loader,
-   game assembly and postcard bytes against the artifact. A failed check after
+   game assembly, intro assets and postcard bytes against the artifact. A failed check after
    upload can mean the public content has already changed. Inspect the failing
    URL and deployment logs before retrying. There is no automatic rollback.
 
@@ -168,7 +170,9 @@ The API language default had no effect because this app has no API directory.
 
 ## Verify the game and gift
 
-Open the HTTPS root in a fresh tab and choose **C. Friday night dinners**.
+Open the HTTPS root in a fresh tab and tap **Play**. Check that the narration
+matches the captions through “to claim your prize.” After the doors open and
+the narration ends, choose **C. Friday night dinners**.
 Check the answer, read the punchline, then continue and reload that tab.
 Expect **The old storefront** with 1 of 18 solved. An independent tab should
 start at zero. This browser test exercises WebAssembly
