@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <base href="/">
+    <title>A Stars Hollow Christmas Delivery</title>
+    <link rel="preload" id="webassembly">
+    <link rel="stylesheet" href="css/app.css">
+    <script type="importmap"></script>
+</head>
+<body>
+    <div id="app">
+        <main class="delivery-card startup-card">
+            <h1>A Stars Hollow Christmas Delivery</h1>
+            <p id="startup-status" role="status">Getting your deliveries ready…</p>
+            <p id="startup-retry" hidden><a class="button primary" href="/">Reload the game</a></p>
+            <noscript><p>Enable JavaScript in your browser, then <a href="/">reload the game</a>.</p></noscript>
+        </main>
+    </div>
+    <script src="session-progress.js"></script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
+    <script src="startup.js"></script>
+</body>
+</html>

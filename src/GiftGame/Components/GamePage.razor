@@ -1,0 +1,148 @@
+@inject IProgressStore ProgressStore
+
+<main class="delivery-card">
+    <header class="card-header">
+        <p class="postmark">Stars Hollow · Christmas Delivery</p>
+        <div class="evergreen-rule" aria-hidden="true"><span>❧</span></div>
+        <h1 class="card-title">A Christmas delivery<br />in Stars Hollow</h1>
+        @if (_playthrough.SolvedCount == 0)
+        {
+            <p class="card-intro">Your Secret Santa left a gift. Taylor left paperwork.</p>
+        }
+    </header>
+
+    @if (!_playthrough.IsReady)
+    {
+        <p role="status">Getting your deliveries ready…</p>
+    }
+    else
+    {
+        <div class="progress-line">
+            <span>@_playthrough.SolvedCount of @Playthrough.StepCount puzzles solved</span>
+            <progress aria-label="Puzzles solved" max="@Playthrough.StepCount" value="@_playthrough.SolvedCount"></progress>
+        </div>
+
+        <div role="status">
+            @if (_playthrough.StorageUnavailable)
+            {
+                <p class="storage-warning">You can keep playing. Refreshing may lose your progress.</p>
+            }
+        </div>
+
+        @if (_answered is { } answered)
+        {
+            <section class="puzzle-panel">
+                <h2 tabindex="-1" @ref="_nextHeading">Correct!</h2>
+                <p class="instructions">@answered.Prompt</p>
+                <p class="prompt">@answered.Reveal</p>
+                <button class="button primary" type="button" @onclick="Continue">Continue</button>
+            </section>
+        }
+        else if (_playthrough.ActivePuzzle is { } puzzle)
+        {
+            <section @key="puzzle.Id" class="puzzle-panel">
+                <h2 tabindex="-1" @ref="_nextHeading">@puzzle.Title</h2>
+                <p class="prompt">@puzzle.Prompt</p>
+                <p class="instructions">@puzzle.Instructions</p>
+                @if (puzzle.Clues.Count > 0)
+                {
+                    <ul class="clues">
+                        @foreach (var clue in puzzle.Clues)
+                        {
+                            <li>@clue</li>
+                        }
+                    </ul>
+                }
+
+                <PuzzleAnswer Puzzle="puzzle" Playthrough="_playthrough" />
+
+                <div class="puzzle-actions">
+                    <button class="button primary" type="button" disabled="@_playthrough.IsSubmitting"
+                            @onclick="() => CheckAnswerAsync(puzzle)">Check answer</button>
+                    <button class="button secondary" type="button" aria-controls="puzzle-hint"
+                            aria-expanded="@(_playthrough.HintVisible ? "true" : "false")"
+                            disabled="@_playthrough.IsSubmitting"
+                            @onclick="() => _playthrough.ShowHint(puzzle.Id)">Hint</button>
+                </div>
+                <div id="puzzle-hint" role="status">
+                    @if (_playthrough.HintVisible)
+                    {
+                        <p class="hint"><strong>Hint</strong> @puzzle.Hint</p>
+                    }
+                </div>
+                <div role="status">
+                    @if (_playthrough.Feedback == AnswerResult.Incomplete)
+                    {
+                        <p class="feedback">@(puzzle.IsOrdered ? "Choose the remaining items, then check your answer." : "Choose an answer, then check it.")</p>
+                    }
+                    else if (_playthrough.Feedback == AnswerResult.Wrong)
+                    {
+                        <p class="feedback">@puzzle.Retry</p>
+                    }
+                </div>
+            </section>
+        }
+        else if (_playthrough.Postcard is { } board)
+        {
+            <section class="puzzle-panel">
+                <h2 tabindex="-1" @ref="_nextHeading">A postcard from Kirk</h2>
+                <p class="prompt">Kirk got a job at the post office. He sent your postcard in 36 separate envelopes.</p>
+                <p class="instructions">Tap two pieces to swap them. Pieces in the right spot lock in place.</p>
+                <PostcardPuzzle Board="board" OnPick="PickTileAsync" />
+            </section>
+        }
+        else if (_playthrough.IsComplete)
+        {
+            <section class="gift-reveal">
+                <img class="gift-postcard" src="images/stars-hollow.webp" alt="@PostcardPuzzle.Description" />
+                <p>Special delivery for you. Kirk would like his 36 envelopes back.</p>
+                <h2 tabindex="-1" @ref="_nextHeading">You may now receive your gift.</h2>
+            </section>
+        }
+    }
+</main>
+
+@code {
+    private Playthrough _playthrough = default!;
+    private ElementReference _nextHeading;
+    private bool _focusPending;
+
+    protected override void OnInitialized() => _playthrough = new Playthrough(ProgressStore);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            await _playthrough.InitializeAsync();
+            StateHasChanged();
+        }
+        else if (_focusPending)
+        {
+            _focusPending = false;
+            await _nextHeading.FocusAsync();
+        }
+    }
+
+    private Puzzle? _answered;
+
+    private async Task CheckAnswerAsync(Puzzle puzzle)
+    {
+        if (await _playthrough.SubmitAsync(puzzle.Id))
+        {
+            _answered = puzzle.Reveal is null ? null : puzzle;
+            _focusPending = true;
+        }
+    }
+
+    private void Continue()
+    {
+        _answered = null;
+        _focusPending = true;
+    }
+
+    private async Task PickTileAsync(int position)
+    {
+        if (await _playthrough.PickTileAsync(position))
+            _focusPending = true;
+    }
+}

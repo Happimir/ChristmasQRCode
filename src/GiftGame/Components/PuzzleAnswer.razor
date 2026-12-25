@@ -1,0 +1,73 @@
+@if (!Puzzle.IsOrdered)
+{
+    <fieldset class="choices" disabled="@Playthrough.IsSubmitting">
+        <legend class="visually-hidden">Choose an answer</legend>
+        @for (var index = 0; index < Puzzle.Choices.Count; index++)
+        {
+            var choice = Puzzle.Choices[index];
+            <label class="choice">
+                <input type="radio" name="@Puzzle.Id" checked="@Playthrough.Attempt.Contains(choice.Id)"
+                       @onchange="() => Playthrough.Select(Puzzle.Id, choice.Id)">
+                <span>@((char)('A' + index)). @choice.Label</span>
+            </label>
+        }
+    </fieldset>
+}
+else
+{
+    var letters = Puzzle.SequenceSuffix is not null;
+
+    <div class="sequence-panel" role="group" aria-label="@(letters ? "Your sign" : "Your delivery order")">
+        <p class="sequence-label">@(letters ? "Your sign" : "Your delivery order")</p>
+        @if (letters)
+        {
+            <div class="sign-preview" aria-hidden="true">
+                <div class="letter-slots">
+                    @for (var index = 0; index < Puzzle.AnswerLength; index++)
+                    {
+                        <span class="letter-slot">@(index < Playthrough.Attempt.Count ? Playthrough.Attempt[index] : string.Empty)</span>
+                    }
+                </div>
+                <span class="sign-suffix">@Puzzle.SequenceSuffix</span>
+            </div>
+            <p class="visually-hidden" role="status">
+                @(Playthrough.Attempt.Count == 0 ? "No letters chosen." : $"Letters selected in order: {string.Join(", ", Playthrough.Attempt)}.")
+            </p>
+        }
+        else
+        {
+            <div role="status">
+                <ol class="route-order">
+                    @for (var index = 0; index < Puzzle.AnswerLength; index++)
+                    {
+                        <li>@(index < Playthrough.Attempt.Count ? Label(Playthrough.Attempt[index]) : "Open stop")</li>
+                    }
+                </ol>
+            </div>
+        }
+    </div>
+
+    <div class="choices @(letters ? "letter-choices" : "route-choices")" role="group"
+         aria-label="@(letters ? "Letter tiles" : "Delivery stops")">
+        @foreach (var choice in Puzzle.Choices)
+        {
+            var used = Playthrough.Attempt.Contains(choice.Id);
+            <button class="button tile" type="button" aria-label="@(used ? $"{choice.Label}, already used" : choice.Label)"
+                    aria-disabled="@(used || Playthrough.IsSubmitting ? "true" : "false")"
+                    @onclick="() => Playthrough.Select(Puzzle.Id, choice.Id)">@choice.Label</button>
+        }
+    </div>
+    <div class="edit-actions">
+        <button class="button text-button" type="button" disabled="@(Playthrough.IsSubmitting || Playthrough.Attempt.Count == 0)"
+                @onclick="() => Playthrough.Undo(Puzzle.Id)">Undo</button>
+        <button class="button text-button" type="button" disabled="@(Playthrough.IsSubmitting || Playthrough.Attempt.Count == 0)"
+                @onclick="() => Playthrough.Clear(Puzzle.Id)">Clear</button>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public Puzzle Puzzle { get; set; } = default!;
+    [Parameter, EditorRequired] public Playthrough Playthrough { get; set; } = default!;
+
+    private string Label(string id) => Puzzle.Choices.First(choice => choice.Id == id).Label;
+}

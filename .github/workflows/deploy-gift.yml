@@ -1,0 +1,86 @@
+name: Deploy Christmas gift
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: christmas-gift-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - run: dotnet restore ChristmasQrCode.slnx
+      - run: dotnet build ChristmasQrCode.slnx -c Release --no-restore -warnaserror
+      - run: dotnet test --project tests/GiftGame.Tests -c Release --no-build
+      - name: Publish standalone Blazor files
+        run: dotnet publish src/GiftGame -c Release --no-restore -o artifacts/site
+      - name: Check the publish root
+        working-directory: artifacts/site/wwwroot
+        run: |
+          test -s index.html
+          test -s images/stars-hollow.webp
+          test -s _framework/blazor.webassembly.*.js
+          test -s _framework/GiftGame.*.wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: gift-wwwroot
+          path: artifacts/site/wwwroot/
+          if-no-files-found: error
+          retention-days: 7
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://green-hill-06d062f0f.5.azurestaticapps.net/
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: gift-wwwroot
+          path: site
+      - name: Upload the prebuilt site
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          production_branch: ${{ github.event.repository.default_branch }}
+          app_location: site
+          output_location: ''
+          skip_app_build: true
+          skip_api_build: true
+      - name: Compare production files with the uploaded build
+        working-directory: site
+        env:
+          ROOT_URL: https://green-hill-06d062f0f.5.azurestaticapps.net/
+        run: |
+          for file in index.html _framework/blazor.webassembly.*.js _framework/GiftGame.*.wasm images/stars-hollow.webp; do
+            url="$ROOT_URL$file"
+            if [[ "$file" == index.html ]]; then url="$ROOT_URL"; fi
+            for attempt in {1..12}; do
+              if curl -fsS --compressed --max-time 20 "$url" -o "$RUNNER_TEMP/live" &&
+                 cmp -s "$file" "$RUNNER_TEMP/live"; then
+                echo "Verified $url"
+                break
+              fi
+              if [[ "$attempt" == 12 ]]; then
+                echo "::error::Could not verify $url against the release artifact"
+                exit 1
+              fi
+              sleep 5
+            done
+          done

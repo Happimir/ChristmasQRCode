@@ -1,0 +1,65 @@
+<div class="postcard">
+    <div class="postcard-toolbar">
+        <strong role="status">@Board.PlacedCount of @PostcardBoard.TileCount in place</strong>
+        <button class="button secondary" type="button" aria-pressed="@(_preview ? "true" : "false")"
+                @onclick="() => _preview = !_preview">@(_preview ? "Back to puzzle" : "Peek at picture")</button>
+    </div>
+    @if (_preview)
+    {
+        <img class="gift-postcard" src="images/stars-hollow.webp" alt="@Description" />
+    }
+    else
+    {
+        <div class="postcard-grid" role="group" aria-label="Stars Hollow postcard" style="--side: @PostcardBoard.Side">
+            @for (var i = 0; i < PostcardBoard.TileCount; i++)
+            {
+                var position = i;
+                var tile = Board.Tiles[position];
+                var placed = tile == position;
+                var selected = Board.Selected == position;
+                <button type="button" class="postcard-piece" style="@BackgroundPosition(tile)"
+                        aria-label="@(placed ? $"Spot {position + 1}, correct" : $"Spot {position + 1}, piece {tile + 1}")"
+                        aria-pressed="@(selected ? "true" : "false")" disabled="@placed"
+                        @onclick="() => OnPick.InvokeAsync(position)">
+                    @if (placed)
+                    {
+                        <span aria-hidden="true">✓</span>
+                    }
+                    else if (_numbers)
+                    {
+                        <span aria-hidden="true">@(tile + 1)</span>
+                    }
+                </button>
+            }
+        </div>
+    }
+    <div class="postcard-help">
+        <button class="button secondary" aria-expanded="@(_numbers ? "true" : "false")"
+                aria-controls="postcard-hint" type="button" @onclick="() => _numbers = !_numbers">
+            @(_numbers ? "Hide numbers" : "Hint · Show numbers")
+        </button>
+        <p id="postcard-hint" role="status">
+            @if (_numbers)
+            {
+                <span>Put 1–6 across the top, then 7–12 beneath them. Keep going left to right.</span>
+            }
+        </p>
+    </div>
+</div>
+
+@code {
+    public const string Description = "Stars Hollow at Christmas with Luke’s Diner, a snowy gazebo and a little dog beside a giant mug of coffee.";
+
+    [Parameter, EditorRequired] public PostcardBoard Board { get; set; } = default!;
+    [Parameter, EditorRequired] public EventCallback<int> OnPick { get; set; }
+
+    private bool _preview;
+    private bool _numbers;
+
+    private static string BackgroundPosition(int tile)
+    {
+        var x = tile % PostcardBoard.Side;
+        var y = tile / PostcardBoard.Side;
+        return $"background-position: {x * 100 / (PostcardBoard.Side - 1)}% {y * 100 / (PostcardBoard.Side - 1)}%";
+    }
+}
